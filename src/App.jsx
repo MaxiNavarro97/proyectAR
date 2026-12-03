@@ -758,6 +758,30 @@ function MacroBar({ uvaValue, dolarOficial, remData, lastUpdate }) {
   );
 }
 
+// --- EVENTOS DE GOOGLE ANALYTICS ---
+// Si GA no se inicializo (por ejemplo en local, sin VITE_GA_ID) no hace nada.
+const registrarEvento = (nombre, params = {}) => {
+  try {
+    if (ReactGA.isInitialized) ReactGA.event(nombre, params);
+  } catch { /* un bloqueador de anuncios no tiene que romper la calculadora */ }
+};
+
+// "simulacion_calculada": una sola vez por visita a cada calculadora, cuando
+// hay resultado y el usuario dejo de tipear 2 segundos. Asi no se manda un
+// evento por cada tecla.
+function useSimulacionCalculada(calculadora, schedule) {
+  const enviado = useRef(false);
+  const desdeLink = useRef(new URLSearchParams(window.location.search).has('s'));
+  useEffect(() => {
+    if (enviado.current || schedule.length === 0) return;
+    const t = setTimeout(() => {
+      enviado.current = true;
+      registrarEvento('simulacion_calculada', { calculadora, origen: desdeLink.current ? 'link' : 'formulario' });
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [calculadora, schedule]);
+}
+
 // --- UTILIDADES DE COMPARTIR POR URL ---
 const encodeParams = (params) => {
   const encoded = btoa(JSON.stringify(params));
@@ -770,7 +794,8 @@ const decodeParams = (hash) => {
   } catch { return null; }
 };
 
-const copyShareUrl = (params, setCopied) => {
+const copyShareUrl = (params, setCopied, calculadora) => {
+  registrarEvento('copiar_link', { calculadora });
   const url = `${window.location.origin}${window.location.pathname}?s=${encodeParams(params)}`;
   navigator.clipboard.writeText(url);
   setCopied(true);
@@ -985,6 +1010,7 @@ function MortgageCalculator({ uvaValue, remData, dolarOficial }) {
   // asi, al cargar el credito, nada se mueve de lugar; solo se llena.
   const sinDatos = schedule.length === 0;
 
+  useSimulacionCalculada('creditos_uva', schedule);
   const filteredData = useMemo(() => (timeframe === 'all' ? schedule : schedule.slice(0, Math.min(schedule.length, parseInt(timeframe) * 12))), [schedule, timeframe]);
 
   // Cuantos meses de la proyeccion tienen dato oficial (IPC o REM) detras.
@@ -1048,6 +1074,7 @@ function MortgageCalculator({ uvaValue, remData, dolarOficial }) {
   const copyToWhatsApp = () => {
       if (schedule.length === 0) return;
       const text = `Proyección de crédito UVA - ProyectAR\nSistema ${sistema === 'aleman' ? 'alemán' : 'francés'}\n\n${loanType === 'ongoing' ? 'Próxima cuota' : 'Primera cuota'}: ${money(totals.cuotaInicial)}\nIntereses totales: ${money(totals.totalIntereses)}\n${loanType === 'ongoing' ? 'Falta pagar' : 'Total a pagar'}: ${money(totals.totalPagadoFinal)}\n\nSimulá tu crédito gratis en proyectar.io`;
+      registrarEvento('compartir_whatsapp', { calculadora: 'creditos_uva' });
       navigator.clipboard.writeText(text);
       setCopiedWP(true);
       setTimeout(() => setCopiedWP(false), 2000);
@@ -1063,11 +1090,12 @@ function MortgageCalculator({ uvaValue, remData, dolarOficial }) {
           onDownload={() => {
               if(exportType === 'excel') exportToExcel();
               if(exportType === 'csv') exportToCSV();
+              registrarEvento('exportar', { formato: exportType, calculadora: 'creditos_uva' });
           }}
           downloadLink={
             <PDFDownloadLink document={<MortgagePDFDocument data={datosExport} summary={totals} sistema={sistema} loanType={loanType} />} fileName={`ProyectAR_Reporte_${new Date().getTime()}.pdf`}>
               {({ loading }) => (
-                <button disabled={loading} className={BOTON_DESCARGA}>
+                <button disabled={loading} onClick={() => registrarEvento('exportar', { formato: 'pdf', calculadora: 'creditos_uva' })} className={BOTON_DESCARGA}>
                    <FileText className="w-4 h-4"/> {loading ? 'Generando...' : 'Descargar PDF'}
                 </button>
               )}
@@ -1439,7 +1467,7 @@ function MortgageCalculator({ uvaValue, remData, dolarOficial }) {
                 className="flex items-center gap-1.5 p-2 rounded-control bg-field dark:bg-field-dark border border-hair dark:border-hair-dark hover:border-[#25D366] transition-colors">
                 {copiedWP ? <><Check className="w-4 h-4 text-emerald-500" /><span className="text-micro text-emerald-600 dark:text-emerald-400 pr-0.5">Copiado</span></> : <MessageCircle className="w-4 h-4 text-[#25D366]" />}
               </button>
-              <button onClick={() => copyShareUrl(getShareParams(), setCopiedShare)} title="Copiar link de la simulación" aria-label="Copiar link para compartir"
+              <button onClick={() => copyShareUrl(getShareParams(), setCopiedShare, 'creditos_uva')} title="Copiar link de la simulación" aria-label="Copiar link para compartir"
                 className="flex items-center gap-1.5 p-2 rounded-control bg-field dark:bg-field-dark border border-hair dark:border-hair-dark text-muted dark:text-muted-dark hover:border-acento transition-colors">
                 {copiedShare ? <><Check className="w-4 h-4 text-emerald-500" /><span className="text-micro text-emerald-600 dark:text-emerald-400 pr-0.5">Link copiado</span></> : <ExternalLink className="w-4 h-4" />}
               </button>
@@ -1762,6 +1790,7 @@ function RentCalculator({ remData, dolarOficial }) {
   const NBSP = ' ';
   const pct = (v) => v.toFixed(1).replace('.', ',');
 
+  useSimulacionCalculada('alquileres', schedule);
   const filteredData = useMemo(() => (timeframe === 'all' ? schedule : schedule.slice(0, Math.min(schedule.length, parseInt(timeframe) * 12))), [schedule, timeframe]);
 
   const resultsRef = useRef(null);
@@ -1823,6 +1852,7 @@ function RentCalculator({ remData, dolarOficial }) {
   const copyToWhatsApp = () => {
     if (schedule.length === 0) return;
     const text = `Proyección de alquiler - ProyectAR\n\nPrimer mes: ${money(totals.cuotaTotalInicial)}\n${proximoAjuste ? `Próximo aumento: ${proximoAjuste.label}, +${pct(proximoAjuste.aumento)}%\n` : ''}Total del contrato: ${money(totals.totalContrato)}\n\nSimulá el tuyo gratis en proyectar.io`;
+    registrarEvento('compartir_whatsapp', { calculadora: 'alquileres' });
     navigator.clipboard.writeText(text);
     setCopiedWP(true);
     setTimeout(() => setCopiedWP(false), 2000);
@@ -1840,10 +1870,11 @@ function RentCalculator({ remData, dolarOficial }) {
           onDownload={() => {
             if (exportType === 'excel') exportToExcel();
             if (exportType === 'csv') exportToCSV();
+            registrarEvento('exportar', { formato: exportType, calculadora: 'alquileres' });
           }}
           downloadLink={
             <PDFDownloadLink document={<RentPDFDocument data={datosExport} summary={totals} />} fileName={`ProyectAR_Alquiler_${new Date().getTime()}.pdf`}>
-              {({ loading }) => (<button disabled={loading} className={BOTON_DESCARGA}><FileText className="w-4 h-4"/> {loading ? 'Generando...' : 'Descargar PDF'}</button>)}
+              {({ loading }) => (<button disabled={loading} onClick={() => registrarEvento('exportar', { formato: 'pdf', calculadora: 'alquileres' })} className={BOTON_DESCARGA}><FileText className="w-4 h-4"/> {loading ? 'Generando...' : 'Descargar PDF'}</button>)}
             </PDFDownloadLink>
           }
         />
@@ -2162,7 +2193,7 @@ function RentCalculator({ remData, dolarOficial }) {
                 className="flex items-center gap-1.5 p-2 rounded-control bg-field dark:bg-field-dark border border-hair dark:border-hair-dark hover:border-[#25D366] transition-colors">
                 {copiedWP ? <><Check className="w-4 h-4 text-emerald-500" /><span className="text-micro text-emerald-600 dark:text-emerald-400 pr-0.5">Copiado</span></> : <MessageCircle className="w-4 h-4 text-[#25D366]" />}
               </button>
-              <button onClick={() => copyShareUrl(getShareParams(), setCopiedShare)} title="Copiar link de la simulación" aria-label="Copiar link para compartir"
+              <button onClick={() => copyShareUrl(getShareParams(), setCopiedShare, 'alquileres')} title="Copiar link de la simulación" aria-label="Copiar link para compartir"
                 className="flex items-center gap-1.5 p-2 rounded-control bg-field dark:bg-field-dark border border-hair dark:border-hair-dark text-muted dark:text-muted-dark hover:border-acento transition-colors">
                 {copiedShare ? <><Check className="w-4 h-4 text-emerald-500" /><span className="text-micro text-emerald-600 dark:text-emerald-400 pr-0.5">Link copiado</span></> : <ExternalLink className="w-4 h-4" />}
               </button>
