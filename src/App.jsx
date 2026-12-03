@@ -1310,6 +1310,9 @@ function MortgageCalculator({ uvaValue, remData, dolarOficial }) {
           )}
         </Panel>
 
+        {/* En escritorio los bancos van debajo de "Tu sueldo" para llenar la columna. */}
+        <BancosUVA className="hidden lg:block" />
+
       </div>
 
       {/* --- COLUMNA DERECHA: LO QUE SALE --- */}
@@ -1449,27 +1452,35 @@ function MortgageCalculator({ uvaValue, remData, dolarOficial }) {
           </div>
         </Card>
 
-        <Card className="p-4 md:p-5">
-          <SectionTitle icon={Globe}>Bancos con crédito UVA</SectionTitle>
-          <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-6 gap-2">
-            {[
-              { n: "Bco. Nación", u: "https://www.bna.com.ar/Personas/CreditosHipotecarios", l: "/logos/bconacion.png" },
-              { n: "Bco. Provincia", u: "https://www.bancoprovincia.com.ar/hipotecarioTradicional/Info_Prov_Vivienda", l: "/logos/provincia.png" },
-              { n: "Galicia", u: "https://www.galicia.ar/personas/prestamos/hipotecarios", l: "/logos/galicia.png" },
-              { n: "Santander", u: "https://www.santander.com.ar/personas/prestamos/hipotecarios-uva", l: "/logos/santander.png" },
-              { n: "Macro", u: "https://www.macro.com.ar/personas/prestamos-hipotecarios?d=Any", l: "/logos/macro.png" },
-              { n: "BBVA", u: "https://www.bbva.com.ar/personas/productos/creditos-hipotecarios.html", l: "/logos/bbva.png" },
-              { n: "Credicoop", u: "https://www.bancocredicoop.coop/personas/asalariados/creditos-para-la-vivienda/compra-uvas", l: "/logos/credicoop.png" },
-              { n: "Bco. Ciudad", u: "https://bancociudad.com.ar/institucional/micrositio/PrestamoRemodelacionVivienda", l: "/logos/ciudad.png" },
-              { n: "ICBC", u: "https://www.icbc.com.ar/personas/productos-servicios/prestamos/hipotecarios", l: "/logos/icbc.png" },
-              { n: "Supervielle", u: "https://www.supervielle.com.ar/personas/prestamos/hipotecarios", l: "/logos/supervielle.png" },
-              { n: "Patagonia", u: "https://www.bancopatagonia.com.ar/personas/prestamos/hipotecarios", l: "/logos/patagonia.png" },
-              { n: "Hipotecario", u: "https://www.hipotecario.com.ar/personas/prestamos-a-la-vivienda/tradicional/adquisicion/", l: "/logos/hipotecario.png" }
-            ].map(b => <BankCard key={b.n} name={b.n} url={b.u} logoUrl={b.l} />)}
-          </div>
-        </Card>
+        {/* En mobile los bancos van al final, despues de los resultados. */}
+        <BancosUVA className="lg:hidden" />
       </div>
     </div>
+  );
+}
+
+// Bancos que ofrecen credito UVA, con link a su pagina de hipotecarios.
+function BancosUVA({ className = '' }) {
+  return (
+    <Card className={`p-4 md:p-5 ${className}`}>
+      <SectionTitle icon={Globe}>Bancos con crédito UVA</SectionTitle>
+      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
+        {[
+          { n: "Bco. Nación", u: "https://www.bna.com.ar/Personas/CreditosHipotecarios", l: "/logos/bconacion.png" },
+          { n: "Bco. Provincia", u: "https://www.bancoprovincia.com.ar/hipotecarioTradicional/Info_Prov_Vivienda", l: "/logos/provincia.png" },
+          { n: "Galicia", u: "https://www.galicia.ar/personas/prestamos/hipotecarios", l: "/logos/galicia.png" },
+          { n: "Santander", u: "https://www.santander.com.ar/personas/prestamos/hipotecarios-uva", l: "/logos/santander.png" },
+          { n: "Macro", u: "https://www.macro.com.ar/personas/prestamos-hipotecarios?d=Any", l: "/logos/macro.png" },
+          { n: "BBVA", u: "https://www.bbva.com.ar/personas/productos/creditos-hipotecarios.html", l: "/logos/bbva.png" },
+          { n: "Credicoop", u: "https://www.bancocredicoop.coop/personas/asalariados/creditos-para-la-vivienda/compra-uvas", l: "/logos/credicoop.png" },
+          { n: "Bco. Ciudad", u: "https://bancociudad.com.ar/institucional/micrositio/PrestamoRemodelacionVivienda", l: "/logos/ciudad.png" },
+          { n: "ICBC", u: "https://www.icbc.com.ar/personas/productos-servicios/prestamos/hipotecarios", l: "/logos/icbc.png" },
+          { n: "Supervielle", u: "https://www.supervielle.com.ar/personas/prestamos/hipotecarios", l: "/logos/supervielle.png" },
+          { n: "Patagonia", u: "https://www.bancopatagonia.com.ar/personas/prestamos/hipotecarios", l: "/logos/patagonia.png" },
+          { n: "Hipotecario", u: "https://www.hipotecario.com.ar/personas/prestamos-a-la-vivienda/tradicional/adquisicion/", l: "/logos/hipotecario.png" }
+        ].map(b => <BankCard key={b.n} name={b.n} url={b.u} logoUrl={b.l} />)}
+      </div>
+    </Card>
   );
 }
 
