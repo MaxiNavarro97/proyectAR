@@ -1,5 +1,4 @@
 ﻿mes;año;valor_mensual;periodo;origen
-11;2025;2.5;nov-25;IPC
 12;2025;2.8;dic-25;IPC
 1;2026;2.9;ene-26;IPC
 2;2026;2.9;feb-26;IPC
@@ -11,7 +10,7 @@
 8;2026;1.7;ago-26;IPC
 9;2026;1.9;sep-26;IPC
 10;2026;2.2;oct-26;IPC
-11;2026;1.6;nov-26;REM
+11;2026;1.5;nov-26;IPC
 12;2026;1.776387951127933;dic-26;REM
 1;2027;1.6;ene-27;REM
 2;2027;1.6;feb-27;REM
